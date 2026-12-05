@@ -2,7 +2,7 @@
 
 > Generado automáticamente por `scripts/docs/build-diagrams.mjs`. No editar a mano.
 
-29 tablas del esquema `public` (leído de la base de datos migrada). El diccionario de datos completo está en [docs/database](../database/).
+33 tablas del esquema `public` (leído de la base de datos migrada). El diccionario de datos completo está en [docs/database](../database/).
 
 ```mermaid
 erDiagram
@@ -39,6 +39,15 @@ erDiagram
     character brillo_hex
     numeric radio_px
   }
+  entrega_academica {
+    uuid id PK
+    uuid evaluacion_id FK
+    bigint estudiante_id FK
+    timestamp iniciado
+    timestamp finalizado
+    jsonb evidencia
+    jsonb resultado
+  }
   especie {
     character codigo PK
     character formula
@@ -62,6 +71,16 @@ erDiagram
     character simbolo FK
     numeric x
     numeric y
+  }
+  evaluacion_aula {
+    uuid id PK
+    uuid practica_id FK
+    integer version
+    bigint docente_id FK
+    integer aula_id FK
+    jsonb definicion
+    timestamp vence
+    timestamp publicada
   }
   evento {
     bigint id PK
@@ -181,6 +200,18 @@ erDiagram
     integer pista_id PK
     timestamp usada_en
   }
+  plan_academico {
+    bigint docente_id PK
+    jsonb unidades
+    timestamp actualizado_en
+  }
+  practica_docente {
+    uuid id PK
+    bigint docente_id FK
+    jsonb definicion
+    integer version
+    timestamp creada
+  }
   pregunta {
     integer id PK
     smallint nivel_id FK
@@ -255,8 +286,13 @@ erDiagram
   usuario ||--o{ aula : "docente_id"
   aula ||--o{ aula_nivel : "aula_id"
   nivel ||--o{ aula_nivel : "nivel_id"
+  evaluacion_aula ||--o{ entrega_academica : "evaluacion_id"
+  usuario ||--o{ entrega_academica : "estudiante_id"
   especie ||--o{ especie_atomo : "especie_codigo"
   elemento ||--o{ especie_atomo : "simbolo"
+  practica_docente ||--o{ evaluacion_aula : "practica_id"
+  usuario ||--o{ evaluacion_aula : "docente_id"
+  aula ||--o{ evaluacion_aula : "aula_id"
   sesion ||--o{ evento : "sesion_id"
   usuario ||--o{ evento : "usuario_id"
   nivel ||--o{ evento : "nivel_id"
@@ -278,6 +314,8 @@ erDiagram
   paso ||--o{ pista : "paso_id"
   intento ||--o{ pista_usada : "intento_id"
   pista ||--o{ pista_usada : "pista_id"
+  usuario ||--o{ plan_academico : "docente_id"
+  usuario ||--o{ practica_docente : "docente_id"
   nivel ||--o{ pregunta : "nivel_id"
   preset ||--o{ preset_carga : "preset_codigo"
   especie ||--o{ preset_carga : "especie_codigo"

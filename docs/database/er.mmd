@@ -36,6 +36,13 @@ erDiagram
 "public.evento" }o--o| "public.usuario" : "FOREIGN KEY (usuario_id) REFERENCES usuario(id) ON DELETE SET NULL"
 "public.evento" }o--o| "public.nivel" : "FOREIGN KEY (nivel_id) REFERENCES nivel(id)"
 "public.evento" }o--|| "public.sesion" : "FOREIGN KEY (sesion_id) REFERENCES sesion(id) ON DELETE CASCADE"
+"public.plan_academico" |o--|| "public.usuario" : "FOREIGN KEY (docente_id) REFERENCES usuario(id)"
+"public.practica_docente" }o--|| "public.usuario" : "FOREIGN KEY (docente_id) REFERENCES usuario(id)"
+"public.evaluacion_aula" }o--|| "public.usuario" : "FOREIGN KEY (docente_id) REFERENCES usuario(id)"
+"public.evaluacion_aula" }o--|| "public.aula" : "FOREIGN KEY (aula_id) REFERENCES aula(id)"
+"public.evaluacion_aula" }o--|| "public.practica_docente" : "FOREIGN KEY (practica_id) REFERENCES practica_docente(id)"
+"public.entrega_academica" }o--|| "public.usuario" : "FOREIGN KEY (estudiante_id) REFERENCES usuario(id)"
+"public.entrega_academica" }o--|| "public.evaluacion_aula" : "FOREIGN KEY (evaluacion_id) REFERENCES evaluacion_aula(id)"
 
 "public.databasechangelog" {
   varchar_255_ id
@@ -371,4 +378,35 @@ erDiagram
   integer eventos
   integer niveles_completados
   integer pistas_usadas
+}
+"public.plan_academico" {
+  bigint docente_id
+  jsonb unidades
+  timestamp_with_time_zone actualizado_en
+}
+"public.practica_docente" {
+  uuid id
+  bigint docente_id
+  jsonb definicion
+  integer version
+  timestamp_with_time_zone creada
+}
+"public.evaluacion_aula" {
+  uuid id
+  uuid practica_id
+  integer version
+  bigint docente_id
+  integer aula_id
+  jsonb definicion
+  timestamp_with_time_zone vence
+  timestamp_with_time_zone publicada
+}
+"public.entrega_academica" {
+  uuid id
+  uuid evaluacion_id
+  bigint estudiante_id
+  timestamp_with_time_zone iniciado
+  timestamp_with_time_zone finalizado
+  jsonb evidencia
+  jsonb resultado
 }
