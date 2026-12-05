@@ -8,11 +8,19 @@ const ConfigSchema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL es obligatorio'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
   CORS_ORIGIN: z.string().default('*'),
-  DOCENTE_CODIGO: z.string().min(4).default('UPT2026'),
+  DOCENTE_CODIGO: z.string().min(4),
   PORT: z.coerce.number().int().positive().default(8080),
   HOST: z.string().default('0.0.0.0'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DB_SSL: z.enum(['auto', 'require', 'disable']).default('auto'),
+  // Correo saliente (informe al director). Opcional: sin SMTP_HOST el envío queda deshabilitado.
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  /** Remitente visible, p. ej. "Plataforma Química <notas@colegio.edu.pe>". */
+  SMTP_FROM: z.string().optional(),
 });
 
 /** Configuración tipada de la API. */

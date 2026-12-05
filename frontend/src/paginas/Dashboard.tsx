@@ -3,9 +3,11 @@ import { Navigate } from 'react-router-dom';
 import { useApp } from '../estado/AppContext';
 import { Aviso, Cargando } from '../componentes/ui';
 import type { Dashboard as TDashboard } from '../data/tipos';
+import { EstudiantesRegistrados } from './EstudiantesRegistrados';
 
 /** Gráfico de barras diario en SVG (sin librerías: liviano y con tabla accesible equivalente). */
 function BarrasDiarias({ datos }: { datos: TDashboard['usoDiario'] }) {
+  if (!datos.length) return <p className="rounded bg-papel px-3 py-3 text-sm text-tinta-suave">Todavía no hay actividad registrada.</p>;
   const W = 720;
   const H = 180;
   const max = Math.max(1, ...datos.map((d) => d.sesiones));
@@ -38,20 +40,22 @@ function BarrasDiarias({ datos }: { datos: TDashboard['usoDiario'] }) {
 /** Dashboard de utilización del producto (docentes y administradores). */
 export default function Dashboard() {
   const { usuario, fuente } = useApp();
-  const [d, setD] = useState<TDashboard | null>(null);
+  const [datos, setD] = useState<TDashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { fuente.dashboard().then(setD).catch((e) => setError((e as Error).message)); }, [fuente]);
 
   if (!usuario) return <Navigate to="/ingresar?volver=/dashboard" replace />;
   if (usuario.rol === 'estudiante') return <div className="mx-auto max-w-7xl px-4 py-8"><Aviso tipo="error">El dashboard es para docentes y administradores.</Aviso></div>;
   if (error) return <div className="mx-auto max-w-7xl px-4 py-8"><Aviso tipo="error">{error}</Aviso></div>;
-  if (!d) return <div className="mx-auto max-w-7xl px-4"><Cargando /></div>;
+  if (!datos) return <div className="mx-auto max-w-7xl px-4"><Cargando /></div>;
 
-  const k = d.kpis;
+  // Una lista ausente o vacía nunca debe dejar la página en blanco.
+  const d: TDashboard = { ...datos, usoDiario: datos.usoDiario ?? [], niveles: datos.niveles ?? [], pasosLentos: datos.pasosLentos ?? [], preguntas: datos.preguntas ?? [], origen: datos.origen ?? [], dispositivo: datos.dispositivo ?? [], insignias: datos.insignias ?? [] };
+  const k = d.kpis ?? {};
   const kpis: Array<[string, string, string]> = [
-    ['Estudiantes', `${k.estudiantes}`, `${k.aulas} aulas`],
-    ['Activos 7 días', `${k.activos_7d}`, `${k.sesiones_7d} sesiones`],
-    ['Niveles completados', `${k.niveles_completados}`, `tasa ${k.tasa_completado ?? 0} %`],
+    ['Estudiantes', `${k.estudiantes ?? 0}`, `${k.aulas ?? 0} ${k.aulas === 1 ? 'aula' : 'aulas'}`],
+    ['Activos 7 días', `${k.activos_7d ?? 0}`, `${k.sesiones_7d ?? 0} sesiones`],
+    ['Niveles completados', `${k.niveles_completados ?? 0}`, `tasa ${k.tasa_completado ?? 0} %`],
     ['Aciertos en cuestionarios', `${k.aciertos_cuestionario ?? 0} %`, `${k.pistas_por_nivel ?? 0} pistas por nivel`],
   ];
   const maxIntentos = Math.max(1, ...d.niveles.map((n) => n.intentos));
@@ -66,6 +70,8 @@ export default function Dashboard() {
           <div key={t} className="panel p-4"><dt className="text-sm text-tinta-suave">{t}</dt><dd className="font-display text-3xl font-bold">{v}</dd><dd className="text-sm text-tinta-suave">{s}</dd></div>
         ))}
       </dl>
+
+      {d.estudiantes && <EstudiantesRegistrados estudiantes={d.estudiantes} />}
 
       <section className="panel mt-5 p-5"><h2 className="mb-4 font-sans text-lg font-bold">Uso diario</h2><BarrasDiarias datos={d.usoDiario} /></section>
 

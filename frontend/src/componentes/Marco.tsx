@@ -37,6 +37,7 @@ export function Marco({ children }: { children: ReactNode }) {
   const enlaces = [
     { a: '/mapa', t: 'Misiones' },
     { a: '/laboratorio', t: 'Laboratorio libre' },
+    ...(usuario ? [{ a: '/academico', t: usuario.rol === 'estudiante' ? 'Actividades' : 'Espacio docente' }] : []),
     ...(usuario ? [{ a: '/perfil', t: 'Mi progreso' }] : []),
     { a: '/aula', t: usuario?.rol === 'estudiante' ? 'Mi aula' : 'Aulas' },
     ...(usuario && usuario.rol !== 'estudiante' ? [{ a: '/dashboard', t: 'Dashboard' }] : []),
@@ -55,9 +56,9 @@ export function Marco({ children }: { children: ReactNode }) {
             </span>
             <span className="hidden sm:inline">AtomReactChamber</span>
           </Link>
-          <nav aria-label="Principal" className="ml-4 hidden items-center gap-1 md:flex">
+          <nav aria-label="Principal" className="ml-2 hidden items-center gap-0 lg:flex">
             {enlaces.map((e) => (
-              <NavLink key={e.a} to={e.a} className={({ isActive }) => `rounded-md px-3 py-2 text-[15px] font-bold ${isActive ? 'bg-tinta text-papel' : 'hover:bg-linea/70'}`}>
+              <NavLink key={e.a} to={e.a} className={({ isActive }) => `rounded-md px-2 py-2 text-[14px] font-bold ${isActive ? 'bg-tinta text-papel' : 'hover:bg-linea/70'}`}>
                 {e.t}
               </NavLink>
             ))}
@@ -74,19 +75,19 @@ export function Marco({ children }: { children: ReactNode }) {
               <Moon size={20} className="dark:hidden" aria-hidden />
             </button>
             {usuario ? (
-              <button type="button" onClick={salir} className="hidden h-11 items-center gap-2 rounded-md px-3 text-sm font-bold hover:bg-linea/70 md:flex">
+              <button type="button" onClick={salir} className="hidden h-11 items-center gap-2 rounded-md px-3 text-sm font-bold hover:bg-linea/70 lg:flex">
                 <LogOut size={18} aria-hidden /> Salir
               </button>
             ) : (
-              <Link to="/ingresar" className="btn btn-primario hidden md:inline-flex">Ingresar</Link>
+              <Link to="/ingresar" className="btn btn-primario hidden lg:inline-flex">Ingresar</Link>
             )}
-            <button type="button" className="flex h-11 w-11 items-center justify-center rounded-md md:hidden" aria-expanded={abierto} aria-controls="menu-movil" aria-label="Menú" onClick={() => setAbierto((v) => !v)}>
+            <button type="button" className="flex h-11 w-11 items-center justify-center rounded-md lg:hidden" aria-expanded={abierto} aria-controls="menu-movil" aria-label="Menú" onClick={() => setAbierto((v) => !v)}>
               {abierto ? <X aria-hidden /> : <Menu aria-hidden />}
             </button>
           </div>
         </div>
         {abierto && (
-          <nav id="menu-movil" aria-label="Principal móvil" className="border-t-2 border-linea px-4 pb-4 md:hidden">
+          <nav id="menu-movil" aria-label="Principal móvil" className="border-t-2 border-linea px-4 pb-4 lg:hidden">
             {enlaces.map((e) => (
               <NavLink key={e.a} to={e.a} className="block rounded-md px-3 py-3 font-bold hover:bg-linea/70">{e.t}</NavLink>
             ))}

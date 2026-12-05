@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ExternalLink, Pause, Play, RotateCcw, StepForward, Trash2 } from 'lucide-react';
 import { useApp } from '../estado/AppContext';
 import { Camara, type CamaraApi } from '../componentes/Camara';
@@ -36,7 +37,7 @@ export default function Laboratorio() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
-      <h1 className="text-3xl font-bold">Laboratorio libre</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-bold">Laboratorio libre</h1><Link to="/explorador" className="btn btn-secundario">Laboratorios complementarios</Link></div>
       <p className="mt-1 text-tinta-suave">Experimenta sin metas. Haz clic en una partícula para ver su ficha o en un espacio vacío para inyectar.</p>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[280px_1fr_320px]">

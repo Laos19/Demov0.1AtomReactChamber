@@ -42,6 +42,22 @@ progreso en un dashboard calculado en PostgreSQL.
 | **Logs** | Logs estructurados en JSON (pino, vía Fastify) con datos sensibles ocultos (`authorization`, `password`); errores 500 registrados sin exponer detalles al cliente; consola de eventos del simulador; reportes de cada automatización en GitHub Actions. | `backend/src/app.ts`, `frontend/src/engine/Simulation.ts` |
 | **Telemetría** | El frontend agrupa eventos de uso (página vista, nivel iniciado, paso completado, ayuda, chispa, consulta a Quimi…) y los envía en lotes a `POST /api/eventos` (con límite de tasa). Se guardan en `evento` (índice BRIN por fecha) y alimentan el **dashboard de utilización**. Las integraciones envían su propio origen. | `frontend/src/estado/telemetria.ts`, `backend/src/repositories/DashboardRepository.ts`, `frontend/src/paginas/Dashboard.tsx` |
 
+## Módulo académico (fusión con QUIMI-K)
+
+Integrado desde el repositorio de fusión [AntonyS3010/Fusi-n-quimica](https://github.com/AntonyS3010/Fusi-n-quimica), sobre la misma app y el mismo dominio (`atomreactchamber-web.onrender.com`):
+
+| Función | Quién | Dónde |
+|---|---|---|
+| Plan curricular de 13 unidades editable | Docente | *Espacio docente → Plan curricular* |
+| Banco de prácticas con 6 plantillas (teoría, densidad, medición de agua, constructor atómico, explorador 3D, cámara ARC), versionadas | Docente | *Espacio docente → Banco de prácticas* |
+| Publicación por aula, nota 0–20 y logro AD/A/B/C calculados en el servidor | Docente / estudiante | *Asignaciones* · *Actividades* |
+| Seguimiento por estudiante y actas PDF, Excel y CSV | Docente | *Seguimiento y reportes* |
+| Informe al director por correo (requiere `SMTP_*` en el servidor) | Docente | *Seguimiento y reportes* |
+| Laboratorios complementarios sin calificación | Todos | *Laboratorio libre → Laboratorios complementarios* |
+| **Estudiantes registrados y avance en la misión 1** (filtros y CSV) | Docente / admin | *Dashboard* |
+
+Código: `backend/src/academico/`, `backend/src/correo/`, `frontend/src/academico/`, `frontend/src/paginas/EstudiantesRegistrados.tsx`. Base de datos: `db/changelog/sql/011-academico.sql` (4 tablas). Pruebas: `npm run test:academico` (16, modo local) y la suite de la API.
+
 ## Arquitectura
 
 ```

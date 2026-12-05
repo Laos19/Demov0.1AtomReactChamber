@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../estado/AppContext';
 import { Aviso } from '../componentes/ui';
+import { FuenteDemo } from '../data/fuente';
 
 /** Inicio de sesión y registro, con accesos rápidos a las cuentas de demostración. */
 export default function Ingresar() {
@@ -21,7 +22,23 @@ export default function Ingresar() {
     try {
       const r = await fuente.login(email, password);
       setUsuario(r.usuario);
-      nav(r.usuario.rol === 'estudiante' ? volver : '/aula');
+      nav(r.usuario.rol === 'estudiante' ? volver : '/academico');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const entrarDemo = async (rol: 'estudiante' | 'docente') => {
+    // Con el servidor real, las cuentas de demostración existen en la BD (902-datos-demo.sql).
+    if (!(fuente instanceof FuenteDemo)) return entrar(`${rol}@demo.arc.pe`, 'quimica2026');
+    setError(null);
+    setEnviando(true);
+    try {
+      const { usuario } = await fuente.ingresarDemo(rol);
+      setUsuario(usuario);
+      nav(rol === 'estudiante' ? volver : '/academico');
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -37,7 +54,7 @@ export default function Ingresar() {
     try {
       const r = await fuente.registro({ nombre: f.nombre, email: f.email, password: f.password, rol: f.rol, grado: f.rol === 'estudiante' ? f.grado : undefined, codigoDocente: f.codigoDocente || undefined });
       setUsuario(r.usuario);
-      nav(r.usuario.rol === 'estudiante' ? volver : '/aula');
+      nav(r.usuario.rol === 'estudiante' ? volver : '/academico');
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -106,11 +123,15 @@ export default function Ingresar() {
 
       <aside className="space-y-3">
         <h2 className="font-sans text-lg font-bold">Probar con una cuenta de demostración</h2>
-        <p className="text-sm text-tinta-suave">Contraseña de todas: <span className="lectura">quimica2026</span></p>
-        <button type="button" className="btn btn-secundario w-full justify-start" onClick={() => entrar('estudiante@demo.arc.pe', 'quimica2026')} disabled={enviando}>
+        <p className="text-sm text-tinta-suave">
+          {fuente instanceof FuenteDemo
+            ? 'Los perfiles de ejemplo se guardan en este navegador.'
+            : <>Contraseña de todas: <span className="lectura">quimica2026</span></>}
+        </p>
+        <button type="button" className="btn btn-secundario w-full justify-start" onClick={() => entrarDemo('estudiante')} disabled={enviando}>
           Entrar como estudiante
         </button>
-        <button type="button" className="btn btn-secundario w-full justify-start" onClick={() => entrar('docente@demo.arc.pe', 'quimica2026')} disabled={enviando}>
+        <button type="button" className="btn btn-secundario w-full justify-start" onClick={() => entrarDemo('docente')} disabled={enviando}>
           Entrar como docente
         </button>
         <p className="pt-2 text-sm text-tinta-suave">

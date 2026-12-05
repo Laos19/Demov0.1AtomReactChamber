@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, Link } from 'react-router-dom';
 import { Copy, Users } from 'lucide-react';
 import { useApp } from '../estado/AppContext';
 import { Aviso, Cargando, Estrellas } from '../componentes/ui';
@@ -34,7 +34,7 @@ function AulaEstudiante() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="text-3xl font-bold">Mi aula</h1>
+      <div className="flex flex-wrap gap-3 justify-between items-center"><h1 className="text-3xl font-bold">Mi aula</h1><Link to="/academico" className="btn btn-primario">Mis actividades</Link></div>
       <form onSubmit={unirse} className="panel mt-6 p-5">
         <label htmlFor="cod" className="font-bold">Código que te dio tu docente</label>
         <div className="mt-2 flex gap-2">
@@ -80,7 +80,7 @@ function AulaDocente() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
-      <h1 className="text-3xl font-bold">Aulas</h1>
+      <div className="flex flex-wrap gap-3 justify-between items-center"><h1 className="text-3xl font-bold">Aulas</h1><Link to="/academico" className="btn btn-primario">Crear y asignar prácticas</Link></div>
       {error && <div className="mt-3"><Aviso tipo="error">{error}</Aviso></div>}
       <div className="mt-6 grid gap-5 lg:grid-cols-[280px_1fr]">
         <div className="space-y-4">

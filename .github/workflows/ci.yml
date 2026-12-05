@@ -125,6 +125,11 @@ jobs:
         continue-on-error: true
         run: npm run test -w frontend -- --reporter=default --reporter=junit --outputFile.junit="$REPORTS/junit/frontend.xml"
 
+      - name: Módulo académico (modo local)
+        id: academico
+        continue-on-error: true
+        run: node --import tsx --test --test-reporter=spec --test-reporter=junit --test-reporter-destination=stdout --test-reporter-destination="$REPORTS/junit/academico.xml" tests/academico.local.test.ts
+
       - name: Build
         id: build
         run: npm run build -w frontend && npm run build -w backend
@@ -144,7 +149,7 @@ jobs:
           retention-days: 14
 
       - name: Resultado
-        if: steps.backend.outcome == 'failure' || steps.frontend.outcome == 'failure'
+        if: steps.backend.outcome == 'failure' || steps.frontend.outcome == 'failure' || steps.academico.outcome == 'failure'
         run: |
-          echo "::error::Pruebas fallidas (backend=${{ steps.backend.outcome }}, frontend=${{ steps.frontend.outcome }})"
+          echo "::error::Pruebas fallidas (backend=${{ steps.backend.outcome }}, frontend=${{ steps.frontend.outcome }}, academico=${{ steps.academico.outcome }})"
           exit 1

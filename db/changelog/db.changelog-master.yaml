@@ -16,3 +16,4 @@ databaseChangeLog:
   - include: { file: sql/900-semilla-catalogo.sql, relativeToChangelogFile: true }
   - include: { file: sql/901-semilla-juego.sql, relativeToChangelogFile: true }
   - include: { file: sql/902-datos-demo.sql, relativeToChangelogFile: true }
+  - include: { file: sql/011-academico.sql, relativeToChangelogFile: true }

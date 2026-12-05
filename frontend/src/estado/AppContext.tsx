@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { construirQuimica, type Quimica } from '../engine/chemistry';
-import { API_URL, FuenteApi, crearFuente } from '../data/fuente';
+import { API_URL, FuenteApi, FuenteDemo, crearFuente } from '../data/fuente';
 import type { Fuente, Juego, ProgresoNivel, Usuario } from '../data/tipos';
 import { Telemetria } from './telemetria';
 
@@ -9,6 +9,7 @@ interface Estado {
   quimica: Quimica | null;
   juego: Juego | null;
   usuario: Usuario | null;
+  sesionCargando: boolean;
   progreso: ProgresoNivel[];
   error: string | null;
   /** El servidor no respondió y se ofrece pasar a modo demo. */
@@ -38,6 +39,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const telemetria = useMemo(() => new Telemetria(fuente), [fuente]);
   const [quimica, setQuimica] = useState<Quimica | null>(null);
   const [juego, setJuego] = useState<Juego | null>(null);
+  const [sesionCargando,setSesionCargando]=useState(true);
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [progreso, setProgreso] = useState<ProgresoNivel[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +57,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setJuego(j);
       })
       .catch(() => vivo && (setServidorCaido(true), setError('No se pudo cargar el contenido del laboratorio.')));
-    fuente.yo().then((u) => vivo && setUsuario(u)).catch(() => undefined);
+    fuente.yo().then((u) => vivo && setUsuario(u)).catch(() => undefined).finally(()=>{if(vivo)setSesionCargando(false);});
     return () => {
       vivo = false;
       clearTimeout(lento);
@@ -77,7 +79,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const salir = useCallback(() => {
     FuenteApi.salir();
-    try { localStorage.removeItem('arc:demo:v1'); } catch { /* sin almacenamiento */ }
+    FuenteDemo.salir();
     setUsuario(null);
     setProgreso([]);
   }, []);
@@ -87,7 +89,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.location.reload();
   }, []);
 
-  const valor: Estado = { fuente, quimica, juego, usuario, progreso, error, servidorCaido, telemetria, setUsuario, recargarProgreso, salir, usarDemo };
+  const valor: Estado = { fuente, quimica, juego, usuario, sesionCargando, progreso, error, servidorCaido, telemetria, setUsuario, recargarProgreso, salir, usarDemo };
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }
 

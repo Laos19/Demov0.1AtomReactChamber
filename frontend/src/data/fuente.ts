@@ -5,10 +5,10 @@
  */
 import contenido from './contenido.generated.json';
 import dashboardDemo from './dashboard-demo.json';
-import aulaDemo from './aula-demo.json';
+import { aulasDemo, crearAulaDemo, unirseDemo, detalleAulaDemo } from '../academico/demoAulas';
 import type { Catalogo } from '../engine/chemistry';
 import type {
-  Aula, Dashboard, DetalleAula, Fuente, Insignia, Juego, Nivel, Perfil, ProgresoNivel, ResultadoIntento, Rol, Usuario,
+  Aula, Dashboard, DetalleAula, EstudianteDashboard, Fuente, Insignia, Juego, Nivel, Perfil, ProgresoNivel, ResultadoIntento, Rol, Usuario,
 } from './tipos';
 
 /** Error de API con mensaje en español para la interfaz. */
@@ -31,7 +31,7 @@ export class FuenteApi implements Fuente {
   readonly modo = 'api' as const;
   constructor(private readonly base: string) {}
 
-  private async req<T>(metodo: 'GET' | 'POST', ruta: string, body?: unknown): Promise<T> {
+  async req<T>(metodo: 'GET' | 'POST', ruta: string, body?: unknown): Promise<T> {
     const token = leer(TOKEN_KEY);
     const r = await fetch(`${this.base}/api${ruta}`, {
       method: metodo,
@@ -133,7 +133,16 @@ export class FuenteDemo implements Fuente {
     } catch { /* estado corrupto: se reinicia */ }
     return { usuario: null, intentos: [], logros: [], ultimoDia: null, rachaMax: 0, aulas: [] };
   }
-  private guardar(e: EstadoLocal) { escribir(ESTADO_KEY, JSON.stringify(e)); }
+  private guardar(e: EstadoLocal) {
+    escribir(ESTADO_KEY, JSON.stringify(e));
+    if (e.usuario) {
+      escribir('arc:demo:cuenta:'+e.usuario.email.toLowerCase(), JSON.stringify(e));
+      const completados=e.intentos.filter(i=>i.estado==='completado');
+      const best=new Map<string,number>();for(const i of completados)best.set(i.nivel,Math.max(best.get(i.nivel)??0,i.estrellas??0));
+      escribir('arc:demo:perfil:'+e.usuario.id,JSON.stringify({xp:e.usuario.xp,niveles:best.size,estrellas:[...best.values()].reduce((a,b)=>a+b,0)}));
+    }
+  }
+  static salir() { escribir(ESTADO_KEY,null); }
   private nivel(codigo: string) {
     const n = juegoLocal.niveles.find((x) => x.codigo === codigo);
     if (!n) throw new ErrorApi(404, 'Nivel no encontrado');
@@ -161,28 +170,43 @@ export class FuenteDemo implements Fuente {
   }
 
   async login(email: string, password: string) {
-    const e = this.estado();
     const correo = email.trim().toLowerCase();
-    const demo: Record<string, { nombre: string; rol: Rol; grado: number | null }> = {
-      'estudiante@demo.arc.pe': { nombre: 'Estudiante Demo', rol: 'estudiante', grado: 3 },
-      'docente@demo.arc.pe': { nombre: 'Prof. Rosa Mendoza', rol: 'docente', grado: null },
-      'admin@demo.arc.pe': { nombre: 'Administración ARC', rol: 'admin', grado: null },
-    };
-    if (demo[correo] && password !== 'quimica2026') throw new ErrorApi(401, 'Correo o contraseña incorrectos');
-    const d = demo[correo] ?? { nombre: correo.split('@')[0], rol: 'estudiante' as Rol, grado: 3 };
-    const xpPrevio = e.usuario?.email === correo ? e.usuario.xp : 0;
-    e.usuario = { id: 1, nombre: d.nombre, email: correo, rol: d.rol, grado: d.grado, xp: xpPrevio, racha: e.usuario?.racha ?? 0 };
-    this.guardar(e);
-    return { usuario: e.usuario, token: 'demo' };
+    const guardado = leer('arc:demo:cuenta:' + correo);
+    if (correo.endsWith('@demo.arc.pe') || !guardado || leer('arc:demo:clave:' + correo) !== await this.hash(password)) {
+      throw new ErrorApi(401, 'Correo o contraseña incorrectos. Para el modo demo, usa sus botones de acceso.');
+    }
+    const estado: EstadoLocal = JSON.parse(guardado);
+    if (!estado.usuario) throw new ErrorApi(401, 'Cuenta no encontrada');
+    this.guardar(estado);
+    return { usuario: estado.usuario, token: 'demo' };
   }
 
+  async ingresarDemo(rol: 'estudiante' | 'docente') {
+    if (rol !== 'estudiante' && rol !== 'docente') throw new ErrorApi(403, 'Rol demo inválido');
+    const email = rol + '@demo.arc.pe';
+    const guardado = leer('arc:demo:cuenta:' + email);
+    const usuario: Usuario = rol === 'estudiante'
+      ? { id: 18, nombre: 'Estudiante Demo', email, rol, grado: 3, xp: 0, racha: 0 }
+      : { id: 17, nombre: 'Docente Demo', email, rol, grado: null, xp: 0, racha: 0 };
+    const estado: EstadoLocal = guardado
+      ? JSON.parse(guardado)
+      : { usuario, intentos: [], logros: [], ultimoDia: null, rachaMax: 0, aulas: [] };
+    estado.usuario ??= usuario;
+    this.guardar(estado);
+    return { usuario: estado.usuario, token: 'demo' };
+  }
+
+  private async hash(password:string) {
+    if(!crypto.subtle)throw new ErrorApi(400,'Registro demo requiere abrir la aplicación en localhost.');
+    const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(password));
+    return [...new Uint8Array(h)].map(n=>n.toString(16).padStart(2,'0')).join('');
+  }
   async registro(datos: Parameters<Fuente['registro']>[0]) {
-    const e = this.estado();
-    e.usuario = { id: 1, nombre: datos.nombre, email: datos.email, rol: datos.rol, grado: datos.grado ?? null, xp: 0, racha: 0 };
-    e.intentos = [];
-    e.logros = [];
-    this.guardar(e);
-    return { usuario: e.usuario, token: 'demo' };
+    const correo=datos.email.trim().toLowerCase();
+    if(!correo.includes('@')||datos.nombre.trim().length<2||datos.password.length<8)throw new ErrorApi(400,'Completa los datos (contraseña de al menos 8 caracteres).');
+    if(correo.endsWith('@demo.arc.pe')||leer('arc:demo:cuenta:'+correo))throw new ErrorApi(409,'Correo ya registrado');
+    const e:EstadoLocal={usuario:{id:Date.now(),nombre:datos.nombre.trim(),email:correo,rol:datos.rol,grado:datos.grado??null,xp:0,racha:0},intentos:[],logros:[],ultimoDia:null,rachaMax:0,aulas:[]};
+    escribir('arc:demo:clave:'+correo,await this.hash(datos.password));this.guardar(e);return {usuario:e.usuario!,token:'demo'};
   }
 
   async yo() { return this.yoSync(); }
@@ -326,29 +350,76 @@ export class FuenteDemo implements Fuente {
     return { mensaje, terminos, concepto };
   }
 
-  async aulas(): Promise<Aula[]> {
-    const u = this.yoSync();
-    if (u.rol === 'estudiante') return this.estado().aulas.length ? [{ ...aulaDemo.aula, docente: 'Prof. Rosa Mendoza' } as Aula] : [];
-    return [{ ...(aulaDemo.aula as Aula), estudiantes: aulaDemo.ranking.length }];
+  async aulas(): Promise<Aula[]> { return aulasDemo(this.yoSync()); }
+  async crearAula(nombre:string, grado:number): Promise<Aula> { return crearAulaDemo(this.yoSync(),nombre,grado); }
+  async unirse(codigo: string) { return unirseDemo(this.yoSync(),codigo); }
+  async detalleAula(id:number) { return detalleAulaDemo(this.yoSync(),id); }
+  async dashboard(): Promise<Dashboard> {
+    return { ...(dashboardDemo as unknown as Dashboard), estudiantes: estudiantesDemo() };
   }
-  async crearAula(): Promise<Aula> { throw new ErrorApi(409, 'En el modo demostración no se pueden crear aulas. Conéctate al servidor.'); }
-  async unirse(codigo: string) {
-    if (codigo.toUpperCase() !== aulaDemo.aula.codigo) throw new ErrorApi(404, 'No existe un aula con ese código');
-    const e = this.estado();
-    e.aulas = [codigo.toUpperCase()];
-    this.guardar(e);
-    return { nombre: aulaDemo.aula.nombre };
-  }
-  async detalleAula() { return aulaDemo as unknown as DetalleAula; }
-  async dashboard() { return dashboardDemo as unknown as Dashboard; }
   async eventos() { /* en modo demo no se envía telemetría */ }
 }
 
 /** URL de la API definida en el build (vacía ⇒ modo demo). */
-export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+export const API_URL = (import.meta.env?.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
 /** Elige la fuente según la configuración y la preferencia guardada. */
 export function crearFuente(): Fuente {
   const forzarDemo = leer('arc:modo') === 'demo';
   return API_URL && !forzarDemo ? new FuenteApi(API_URL) : new FuenteDemo();
 }
+
+/* -------------------- estudiantes registrados (modo demo) -------------------- */
+
+/** Niveles de la misión de menor orden (la «misión 1»). */
+function nivelesMision1(): string[] {
+  const m1 = [...juegoLocal.misiones].sort((a, b) => a.orden - b.orden)[0];
+  return juegoLocal.niveles.filter((n) => n.mision === m1?.codigo).map((n) => n.codigo);
+}
+
+/** Estudiantes de ejemplo (mismos de 902-datos-demo.sql) + cuentas registradas en este navegador. */
+function estudiantesDemo(): EstudianteDashboard[] {
+  const m1 = nivelesMision1();
+  const filas: EstudianteDashboard[] = DEMO_ESTUDIANTES.map(([nombre, xp, niveles], i) => ({
+    id: 100 + i, nombre, email: `e${String(i + 1).padStart(2, '0')}@demo.arc.pe`, grado: 3, xp,
+    registrado: '2026-11-07T15:00:00.000Z', niveles_completados: niveles,
+    mision1_iniciados: Math.min(niveles + 1, m1.length), mision1_completados: Math.min(niveles, m1.length), mision1_total: m1.length,
+    ultima_actividad: niveles ? '2026-11-20T15:00:00.000Z' : null,
+  }));
+  try {
+    for (let k = 0; k < localStorage.length; k++) {
+      const clave = localStorage.key(k);
+      if (!clave?.startsWith('arc:demo:cuenta:')) continue;
+      const e = JSON.parse(localStorage.getItem(clave) ?? 'null') as EstadoLocal | null;
+      if (!e?.usuario || e.usuario.rol !== 'estudiante') continue;
+      const hechos = new Set(e.intentos.filter((i) => i.estado === 'completado').map((i) => i.nivel));
+      const tocados = new Set(e.intentos.map((i) => i.nivel));
+      filas.push({
+        id: e.usuario.id, nombre: e.usuario.nombre, email: e.usuario.email, grado: e.usuario.grado, xp: e.usuario.xp,
+        registrado: new Date(e.usuario.id > 1e12 ? e.usuario.id : Date.now()).toISOString(),
+        niveles_completados: hechos.size,
+        mision1_iniciados: m1.filter((c) => tocados.has(c)).length,
+        mision1_completados: m1.filter((c) => hechos.has(c)).length,
+        mision1_total: m1.length,
+        ultima_actividad: e.intentos.map((i) => i.iniciado).sort().at(-1) ?? null,
+      });
+    }
+  } catch { /* almacenamiento bloqueado: solo los de ejemplo */ }
+  return filas.sort((a, b) => b.registrado.localeCompare(a.registrado));
+}
+
+/** [nombre, xp, niveles completados] de las cuentas de ejemplo e01…e12. */
+const DEMO_ESTUDIANTES: Array<[string, number, number]> = [
+  ['Valeria Quispe', 790, 5],
+  ['Mateo Mamani', 1143, 7],
+  ['Camila Flores', 995, 6],
+  ['Thiago Condori', 260, 2],
+  ['Luciana Huamán', 1002, 7],
+  ['Santiago Ramos', 168, 3],
+  ['Ariana Chura', 1045, 6],
+  ['Joaquín Ticona', 580, 4],
+  ['Fernanda Apaza', 1030, 7],
+  ['Diego Vargas', 1080, 6],
+  ['Isabella Cutipa', 1305, 7],
+  ['Gael Pari', 785, 5],
+];

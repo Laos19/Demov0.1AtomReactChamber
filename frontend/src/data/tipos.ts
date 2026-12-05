@@ -130,6 +130,23 @@ export interface Dashboard {
   origen: Array<{ origen: string; sesiones: number }>;
   dispositivo: Array<{ dispositivo: string; sesiones: number }>;
   insignias: Array<{ nombre: string; otorgadas: number }>;
+  /** Estudiantes registrados con su avance en la misión 1 (solo docente/admin). */
+  estudiantes?: EstudianteDashboard[];
+}
+
+/** Fila de «Estudiantes registrados» del dashboard. */
+export interface EstudianteDashboard {
+  id: number;
+  nombre: string;
+  email: string;
+  grado: number | null;
+  xp: number;
+  registrado: string;
+  niveles_completados: number;
+  mision1_iniciados: number;
+  mision1_completados: number;
+  mision1_total: number;
+  ultima_actividad: string | null;
 }
 
 /** Contrato común de las fuentes de datos (API remota o modo demo local). */

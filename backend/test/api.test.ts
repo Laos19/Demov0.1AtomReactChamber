@@ -18,6 +18,10 @@ beforeAll(async () => {
   await app.ready();
 });
 afterAll(async () => {
+  await app.servicios.db.query("DELETE FROM entrega_academica WHERE evaluacion_id IN (SELECT id FROM evaluacion_aula WHERE docente_id IN (SELECT id FROM usuario WHERE email LIKE 'test-%@prueba.pe'))");
+  await app.servicios.db.query("DELETE FROM evaluacion_aula WHERE docente_id IN (SELECT id FROM usuario WHERE email LIKE 'test-%@prueba.pe')");
+  await app.servicios.db.query("DELETE FROM practica_docente WHERE docente_id IN (SELECT id FROM usuario WHERE email LIKE 'test-%@prueba.pe')");
+  await app.servicios.db.query("DELETE FROM plan_academico WHERE docente_id IN (SELECT id FROM usuario WHERE email LIKE 'test-%@prueba.pe')");
   await app.servicios.db.query("DELETE FROM aula WHERE docente_id IN (SELECT id FROM usuario WHERE email LIKE 'test-%@prueba.pe')");
   await app.servicios.db.query("DELETE FROM usuario WHERE email LIKE 'test-%@prueba.pe'");
   await app.close();
@@ -167,5 +171,47 @@ describe('Quimi, aulas, dashboard y telemetría', () => {
     expect(dash.kpis.estudiantes).toBeGreaterThan(0);
     expect(dash.usoDiario).toHaveLength(30);
     expect(dash.niveles).toHaveLength(9);
+  });
+
+  it('el docente ve a los estudiantes registrados y su avance en la misión 1; un estudiante no', async () => {
+    expect((await get('/api/dashboard', token)).statusCode).toBe(403);
+    const dash = (await get('/api/dashboard', tokenDocente)).json();
+    const yo = dash.estudiantes.find((e: { email: string }) => e.email === `test-${sufijo}@prueba.pe`);
+    expect(yo).toBeDefined();
+    expect(yo.mision1_total).toBe(3);
+    expect(yo.mision1_completados).toBeGreaterThanOrEqual(1);
+    expect(yo.mision1_iniciados).toBeGreaterThanOrEqual(yo.mision1_completados);
+    expect(yo.niveles_completados).toBeGreaterThanOrEqual(1);
+    expect(yo).not.toHaveProperty('password_hash');
+  });
+});
+
+describe('módulo académico integrado', () => {
+  it('publica, entrega y consulta una práctica real; preserva la versión y protege el ámbito', async () => {
+    const {PLANTILLAS}=await import('../src/academico/modelo.js');
+    const aula=(await post('/api/aulas',{nombre:'Test Química integrada',grado:3,seccion:'B'},tokenDocente)).json();
+    expect(aula.id).toBeGreaterThan(0);
+    expect((await post('/api/aulas/unirse',{codigo:aula.codigo},token)).statusCode).toBe(200);
+    expect((await get('/api/academico/panel',token)).statusCode).toBe(403);
+    const banco=await post('/api/academico/practicas',{definicion:PLANTILLAS[0]},tokenDocente);
+    expect(banco.statusCode).toBe(200);
+    const p=banco.json();
+    const r=await post('/api/academico/publicar',{practicaId:p.id,aulaId:aula.id,vence:null},tokenDocente);
+    expect(r.statusCode).toBe(200);
+    const a=r.json();
+    const tareas=(await get('/api/academico/tareas',token)).json();
+    expect(tareas.find((t:{asignacion:{id:string}})=>t.asignacion.id===a.id).asignacion.definicion.preguntas[0].correcta).toBe(-1);
+    expect((await post('/api/academico/practicas',{id:p.id,definicion:{...PLANTILLAS[0],titulo:'Versión posterior'}},tokenDocente)).json().version).toBe(2);
+    const inicio=await post('/api/academico/iniciar',{asignacionId:a.id},token);
+    expect(inicio.statusCode).toBe(200);
+    const iid=inicio.json().id;
+    const eventos=['balanza','volumen_inicial','sumergir','volumen_final','calcular'].map((tipo,i)=>({tipo,segundo:0,valor:[54,50,1,70,2.7][i]}));
+    const entrega=await post('/api/academico/entregar',{intentoId:iid,evidencia:{eventos,datos:{resultado:2.7},respuestas:[0]}},token);
+    expect(entrega.statusCode).toBe(200);
+    expect(entrega.json().resultado.nota).toBe(20);
+    const seguimiento=await get('/api/academico/seguimiento/'+a.id,tokenDocente);
+    expect(seguimiento.statusCode).toBe(200);
+    expect(seguimiento.json().asignacion.version).toBe(1);
+    expect(seguimiento.json().filas[0].intentos[0].resultado.nota).toBe(20);
   });
 });

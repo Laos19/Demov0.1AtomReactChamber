@@ -15,7 +15,10 @@ import { IntentoService } from './services/IntentoService.js';
 import { QuimiService } from './services/QuimiService.js';
 import { AulaService } from './services/AulaService.js';
 import { HttpError, mapPgError } from './errors.js';
+import { rutasAcademicas } from './academico/rutas.js';
 import { registrarRutas } from './routes/index.js';
+import { crearMailer, type Mailer } from './correo/Mailer.js';
+import { dnsSistema, type ConsultaDns } from './correo/verificar.js';
 
 declare module '@fastify/jwt' {
   interface FastifyJWT {
@@ -46,6 +49,8 @@ export interface Servicios {
   intentos: IntentoService;
   quimi: QuimiService;
   aulas: AulaService;
+  mailer: Mailer;
+  dns: ConsultaDns;
 }
 
 /**
@@ -54,9 +59,9 @@ export interface Servicios {
  * @param config Configuración validada.
  * @param db Instancia de base de datos (inyectable en pruebas).
  */
-export async function buildApp(config: Config, db = new Database(config.DATABASE_URL, config.DB_SSL)): Promise<FastifyInstance> {
+export async function buildApp(config: Config, db = new Database(config.DATABASE_URL, config.DB_SSL), extras: { mailer?: Mailer; dns?: ConsultaDns } = {}): Promise<FastifyInstance> {
   const app = Fastify({
-    logger: config.NODE_ENV === 'test' ? false : { level: 'info', redact: ['req.headers.authorization', 'body.password'] },
+    logger: config.NODE_ENV === 'test' ? false : { level: 'info', redact: ['req.headers.authorization', 'body.password', 'body.correo'] },
     trustProxy: true,
     ajv: { customOptions: { removeAdditional: 'all', coerceTypes: true, useDefaults: true } },
   });
@@ -70,6 +75,8 @@ export async function buildApp(config: Config, db = new Database(config.DATABASE
     intentos: new IntentoService(db),
     quimi: new QuimiService(db),
     aulas: new AulaService(db),
+    mailer: extras.mailer ?? crearMailer(config),
+    dns: extras.dns ?? dnsSistema(),
   };
   app.decorate('servicios', servicios);
 
@@ -112,7 +119,7 @@ export async function buildApp(config: Config, db = new Database(config.DATABASE
       components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
       tags: [
         { name: 'sistema' }, { name: 'auth' }, { name: 'catálogo' }, { name: 'juego' },
-        { name: 'intentos' }, { name: 'quimi' }, { name: 'aulas' }, { name: 'dashboard' },
+        { name: 'intentos' }, { name: 'quimi' }, { name: 'aulas' }, { name: 'dashboard' }, { name: 'academico' },
       ],
     },
   });
@@ -135,6 +142,7 @@ export async function buildApp(config: Config, db = new Database(config.DATABASE
   });
 
   await app.register(registrarRutas, { prefix: '/api' });
+  await app.register(rutasAcademicas, { prefix: '/api' });
 
   app.addHook('onClose', async () => {
     await db.close();

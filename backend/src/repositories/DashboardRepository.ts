@@ -14,7 +14,7 @@ export class DashboardRepository {
    */
   async resumen(refrescar = true) {
     if (refrescar) await this.db.query('SELECT fn_refrescar_dashboard()');
-    const [kpis, usoDiario, niveles, pasosLentos, preguntas, origen, dispositivo, insignias] = await Promise.all([
+    const [kpis, usoDiario, niveles, pasosLentos, preguntas, origen, dispositivo, insignias, estudiantes] = await Promise.all([
       this.db.query(`
         SELECT (SELECT count(*) FROM usuario u JOIN rol r ON r.id = u.rol_id WHERE r.codigo = 'estudiante')::int AS estudiantes,
                (SELECT count(*) FROM aula)::int AS aulas,
@@ -32,8 +32,23 @@ export class DashboardRepository {
       this.db.query('SELECT dispositivo, count(*)::int AS sesiones FROM sesion GROUP BY dispositivo ORDER BY 2 DESC'),
       this.db.query(`SELECT i.nombre, count(l.*)::int AS otorgadas FROM insignia i LEFT JOIN logro_usuario l ON l.insignia_codigo = i.codigo
                       GROUP BY i.codigo ORDER BY 2 DESC`),
+      // Estudiantes registrados y su avance en la misión 1 (la de menor orden).
+      this.db.query(`
+        WITH m1 AS (SELECT n.id FROM nivel n JOIN mision m ON m.id = n.mision_id WHERE m.orden = (SELECT min(orden) FROM mision))
+        SELECT u.id, u.nombre, u.email, u.grado, u.xp, u.creado_en AS registrado,
+               count(DISTINCT i.nivel_id) FILTER (WHERE i.estado = 'completado')::int AS niveles_completados,
+               count(DISTINCT i.nivel_id) FILTER (WHERE i.nivel_id IN (SELECT id FROM m1))::int AS mision1_iniciados,
+               count(DISTINCT i.nivel_id) FILTER (WHERE i.estado = 'completado' AND i.nivel_id IN (SELECT id FROM m1))::int AS mision1_completados,
+               (SELECT count(*) FROM m1)::int AS mision1_total,
+               max(coalesce(i.finalizado_en, i.iniciado_en)) AS ultima_actividad
+          FROM usuario u
+          JOIN rol r ON r.id = u.rol_id
+          LEFT JOIN intento i ON i.usuario_id = u.id
+         WHERE r.codigo = 'estudiante'
+         GROUP BY u.id
+         ORDER BY u.creado_en DESC`),
     ]);
-    return { kpis: kpis[0], usoDiario, niveles, pasosLentos, preguntas, origen, dispositivo, insignias };
+    return { kpis: kpis[0], usoDiario, niveles, pasosLentos, preguntas, origen, dispositivo, insignias, estudiantes };
   }
 
   /**

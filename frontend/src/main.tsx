@@ -14,6 +14,8 @@ const Laboratorio = lazy(() => import('./paginas/Laboratorio'));
 const Perfil = lazy(() => import('./paginas/Perfil'));
 const Aula = lazy(() => import('./paginas/Aula'));
 const Dashboard = lazy(() => import('./paginas/Dashboard'));
+const Academico = lazy(() => import('./paginas/Academico'));
+const Explorador = lazy(() => import('./paginas/Explorador'));
 const Ingresar = lazy(() => import('./paginas/Ingresar'));
 
 // HashRouter: funciona en GitHub Pages y Render static sin reglas de reescritura.
@@ -25,6 +27,8 @@ createRoot(document.getElementById('root')!).render(
           <Suspense fallback={<div className="mx-auto max-w-7xl px-4"><Cargando /></div>}>
             <Routes>
               <Route path="/" element={<Inicio />} />
+              <Route path="/academico" element={<Academico />} />
+              <Route path="/explorador" element={<Explorador />} />
               <Route path="/mapa" element={<Mapa />} />
               <Route path="/nivel/:codigo" element={<Nivel />} />
               <Route path="/laboratorio" element={<Laboratorio />} />
