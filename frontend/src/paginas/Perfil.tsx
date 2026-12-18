@@ -7,11 +7,13 @@ import type { Perfil as TPerfil } from '../data/tipos';
 
 /** Progreso del estudiante: rango, XP, racha, insignias e historial. */
 export default function Perfil() {
-  const { usuario, fuente, juego } = useApp();
+  const { usuario, sesionCargando, fuente, juego } = useApp();
   const [p, setP] = useState<TPerfil | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { fuente.perfil().then(setP).catch((e) => setError((e as Error).message)); }, [fuente]);
 
+  // Esperar la sesión: si no, recargar la página manda al login aunque haya sesión.
+  if (sesionCargando) return <div className="mx-auto max-w-7xl px-4"><Cargando /></div>;
   if (!usuario) return <Navigate to="/ingresar?volver=/perfil" replace />;
   if (error) return <div className="mx-auto max-w-7xl px-4 py-8"><Aviso tipo="error">{error}</Aviso></div>;
   if (!p || !juego) return <div className="mx-auto max-w-7xl px-4"><Cargando /></div>;

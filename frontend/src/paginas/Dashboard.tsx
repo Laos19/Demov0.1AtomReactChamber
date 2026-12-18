@@ -39,11 +39,13 @@ function BarrasDiarias({ datos }: { datos: TDashboard['usoDiario'] }) {
 
 /** Dashboard de utilización del producto (docentes y administradores). */
 export default function Dashboard() {
-  const { usuario, fuente } = useApp();
+  const { usuario, sesionCargando, fuente } = useApp();
   const [datos, setD] = useState<TDashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { fuente.dashboard().then(setD).catch((e) => setError((e as Error).message)); }, [fuente]);
 
+  // Esperar la sesión: si no, recargar la página manda al login aunque haya sesión.
+  if (sesionCargando) return <div className="mx-auto max-w-7xl px-4"><Cargando /></div>;
   if (!usuario) return <Navigate to="/ingresar?volver=/dashboard" replace />;
   if (usuario.rol === 'estudiante') return <div className="mx-auto max-w-7xl px-4 py-8"><Aviso tipo="error">El dashboard es para docentes y administradores.</Aviso></div>;
   if (error) return <div className="mx-auto max-w-7xl px-4 py-8"><Aviso tipo="error">{error}</Aviso></div>;

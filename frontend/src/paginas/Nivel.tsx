@@ -16,7 +16,9 @@ const NOMBRE_AYUDA = ['', 'Pista', 'Explicación', 'Solución'];
 /** Página de juego de un nivel. */
 export default function Nivel() {
   const { codigo } = useParams();
-  const { juego, quimica, usuario, fuente } = useApp();
+  const { juego, quimica, usuario, sesionCargando, fuente } = useApp();
+  // Esperar la sesión: si no, recargar la página manda al login aunque haya sesión.
+  if (sesionCargando) return <div className="mx-auto max-w-7xl px-4"><Cargando /></div>;
   if (!usuario) return <Navigate to={`/ingresar?volver=/nivel/${codigo}`} replace />;
   if (!juego || !quimica) return <div className="mx-auto max-w-7xl px-4"><Cargando /></div>;
   const nivel = juego.niveles.find((n) => n.codigo === codigo);

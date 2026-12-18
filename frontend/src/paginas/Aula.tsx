@@ -7,7 +7,9 @@ import type { Aula as TAula, DetalleAula } from '../data/tipos';
 
 /** Aulas: el docente crea y sigue el progreso; el estudiante se une con un código. */
 export default function Aula() {
-  const { usuario } = useApp();
+  const { usuario, sesionCargando } = useApp();
+  // Esperar la sesión: si no, recargar la página manda al login aunque haya sesión.
+  if (sesionCargando) return <div className="mx-auto max-w-7xl px-4"><Cargando /></div>;
   if (!usuario) return <Navigate to="/ingresar?volver=/aula" replace />;
   return usuario.rol === 'estudiante' ? <AulaEstudiante /> : <AulaDocente />;
 }
