@@ -13,14 +13,14 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource/atkinson-hyperlegible-mono": "^5.3.0",
-    "@fontsource/atkinson-hyperlegible-next": "^5.3.0",
-    "@fontsource/unbounded": "^5.3.0",
+    "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource/unbounded": "^5.3.1",
     "gsap": "^3.15.1",
     "lucide-react": "^1.50.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^7.18.5"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
